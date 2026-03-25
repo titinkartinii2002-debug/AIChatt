@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI by Qu🐣</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #fffde7; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .chat-container { width: 400px; max-width: 95%; background: white; border-radius: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; border: 3px solid #ffd600; }
+        .header { background: #ffd600; padding: 20px; text-align: center; font-weight: bold; font-size: 1.3rem; color: #5d4037; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        #chat-box { height: 480px; overflow-y: auto; padding: 20px; background: #ffffff; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+        .msg { padding: 12px 18px; border-radius: 20px; font-size: 15px; line-height: 1.5; max-width: 75%; word-wrap: break-word; animation: pop 0.3s ease; }
+        @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .simi { background: #fff59d; align-self: flex-start; color: #444; border-bottom-left-radius: 4px; border: 1px solid #fbc02d; }
+        .user { background: #81d4fa; color: #01579b; align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 500; }
+        .input-area { display: flex; padding: 15px; background: #fafafa; gap: 10px; border-top: 1px solid #eee; }
+        input { flex: 1; border: 2px solid #eee; padding: 12px 20px; border-radius: 30px; outline: none; transition: 0.3s; }
+        input:focus { border-color: #ffd600; background: #fff; }
+        button { background: #ffd600; border: none; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; font-size: 1.4rem; transition: 0.3s; display: flex; align-items: center; justify-content: center; }
+        button:hover { transform: rotate(15deg) scale(1.1); background: #ffea00; }
+        .typing { font-size: 12px; color: #aaa; margin-left: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="header">AI kecil kecilan🐥</div>
+    <div id="chat-box"></div>
+    <div id="typing-indicator" class="typing">lagi mikir...</div>
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Cerita apa hari ini?" autocomplete="off" onkeypress="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">🐥</button>
+    </div>
+</div>
+
+<script>
+    // 1. DATABASE KOSAKATA & EMOJI
+    const emojis = ["✨", "🌈", "🐣", "💖", "🧸", "🍿", "🍀", "🌸", "🔥", "🍭", "🌙"];
+    
+    const defaultData = {
+        "halo": "Halo manis! Mau curhat apa hari ini?",
+        "sedih": "Sini peluk dulu.. Cerita aja, aku nggak bakal nge-judge kok.",
+        "capek": "Istirahat ya, kamu udah hebat banget hari ini. Jangan dipaksa terus.",
+        "galau": "Lagi mikirin si dia ya? Mending dengerin lagu favorit kamu deh.",
+        "patah hati": "Sakitnya bakal hilang pelan-pelan kok. Kamu berhak bahagia!",
+        "makasih": "Sama-sama! Senang bisa nemenin kamu.",
+        "siapa kamu": "Aku Simi, pendengar setia yang siap dengerin semua keluh kesahmu.",
+        "lapar": "Makan dong! Kesehatanmu itu nomor satu tahu.",
+        "marah": "Sabar ya.. Tarik napas dulu. Marah itu wajar, tapi jangan lupa senyum lagi nanti.",
+        "benci": "Jangan disimpan di hati terus, nanti jadi penyakit. Keluarin aja di sini.",
+        "sayang": "Aku juga sayang kamu sebagai sahabat! Makasih ya udah percaya sama aku."
+    };
+
+    // 2. SISTEM MEMORY
+    let memory = JSON.parse(localStorage.getItem('simiMemoryV2')) || defaultData;
+    let waitingForAnswer = null;
+
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+    const typingIndicator = document.getElementById("typing-indicator");
+
+    window.onload = () => {
+        appendMessage("Hai! Aku AI kecil2 an. Kalau ada yang mengganjal di hati, tumpahin aja di sini ya. Aku siap dengerin! ✨", 'simi');
+    };
+
+    function getRandomEmoji() {
+        return emojis[Math.floor(Math.random() * emojis.length)];
+    }
+
+    function sendMessage() {
+        const text = userInput.value.trim();
+        const lowText = text.toLowerCase();
+        if (text === "") return;
+
+        appendMessage(text, 'user');
+        userInput.value = "";
+        
+        // Tampilkan indikator ngetik
+        typingIndicator.style.display = "block";
+
+        setTimeout(() => {
+            typingIndicator.style.display = "none";
+            
+            // Logika Belajar
+            if (waitingForAnswer) {
+                memory[waitingForAnswer] = text;
+                localStorage.setItem('simiMemoryV2', JSON.stringify(memory));
+                appendMessage("Oke, aku simpan ya! Makasih udah diajarin. " + getRandomEmoji(), 'simi');
+                waitingForAnswer = null;
+                return;
+            }
+
+            // Cari Jawaban
+            let foundResponse = null;
+            for (let key in memory) {
+                if (lowText.includes(key)) {
+                    foundResponse = memory[key];
+                    break;
+                }
+            }
+
+            if (foundResponse) {
+                appendMessage(foundResponse + " " + getRandomEmoji(), 'simi');
+            } else {
+                appendMessage("Aku belum ngerti maksudnya.. Harusnya aku jawab apa kalau kamu bilang gitu? 🥺", 'simi');
+                waitingForAnswer = lowText;
+            }
+        }, 800); // Delay biar kerasa kayak mikir
+    }
+
+    function appendMessage(text, sender) {
+        const msgDiv = document.createElement("div");
+        msgDiv.classList.add("msg", sender);
+        msgDiv.innerText = text;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
